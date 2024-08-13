@@ -255,7 +255,10 @@
 	"Your :app verification code is: :code": "Votre code de vérification :app est : :code",
 	"Please confirm the verification code sent to your new phone number.": "Veuillez confirmer le code de vérification envoyé à votre nouveau numéro de téléphone.",
 	"Recaptcha validation failed!": "La validation Recaptcha a échoué !",
-
+	"Your password has been changed successfully.": "Votre mot de passe a été changé avec succès.",
+	"Email not found": "Adresse mail non trouvée",
+	"Please verify the information": "Veuillez vérifier les informations",
+	
 	"Agenda": "Agenda",
 	"Create an appointment": "Fixer un rendez-vous",
 	"Title": "Libellé",

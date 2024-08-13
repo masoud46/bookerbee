@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\ChangeEmailAddress;
+use App\Mail\ResetPasswordEmail;
 use App\Models\Country;
 use App\Models\Location;
 use App\Models\Settings;
@@ -12,6 +13,7 @@ use App\Models\UserToken;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -28,7 +30,11 @@ class UserController extends Controller {
 	 * @return void
 	 */
 	public function __construct() {
-		$this->middleware('auth')->except(['updateEmail']);
+		$this->middleware('auth')->except([
+			'updateEmail',
+			'resetPasswordRequest',
+			'resetPassword',
+		]);
 	}
 
 	/**
@@ -666,6 +672,119 @@ class UserController extends Controller {
 		}
 
 		return response()->json($result);
+	}
+
+
+	private function sendResetPasswordEmail($firstname, $email, $token) {
+		if (config('app.env') !== 'production' && !config('project.send_emails')) {
+			return ['success' => true];
+		}
+
+		$expiration = config('project.token_expiration_time');
+
+		$provider = config('app.env') === 'production'
+			? config('api-mail.default_provider')
+			: config('api-mail.default_dev_provider');
+
+		$result = ['success' => false];
+
+		$payload = [
+			'to' => $email,
+			'subject' => __("Reset password"),
+			'body' => (new ResetPasswordEmail($firstname, $email, $token, $expiration))->render(),
+		];
+
+		try {
+			$mail = ApiMail::provider($provider);
+			$res = $mail->send($payload);
+
+			if (!$res->success) { // Retry after 2 seconds
+				sleep(2);
+				$res = $mail->send($payload);
+
+				if (!$res->success) {
+					$result['error'] = $res->message;
+				}
+			}
+
+			if ($res->success) {
+				$result['success'] = true;
+			}
+		} catch (\Exception $e) {
+			$result['error'] = $e->getMessage();
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Send password reset request email.
+	 *
+	 * @param  \Illuminate\Http\Request  $request
+	 * @return \Illuminate\Http\Response
+	 */
+	public function resetPasswordRequest(Request $request) {
+		$user = User::whereEmail($request->email)->first();
+
+		//Check if the user exists
+		if (!$user) {
+			return back()->withErrors(['email' => __('User does not exist')]);
+		}
+
+		//Create Password Reset Token
+		$token = Str::random(60);
+
+		DB::table('password_resets')->insert([
+			'email' => $user->email,
+			'token' => $token,
+			'created_at' => Carbon::now()
+		]);
+
+		if ($this->sendResetPasswordEmail($user->firstname, $user->email, $token)) {
+			return back()->with('status', __('A reset link has been sent to your email address.'));
+		} else {
+			return back()->withErrors(['error' => __('A Network Error occurred. Please try again.')]);
+		}
+	}
+
+	public function resetPassword(Request $request) {
+		//Validate input
+		$validator = Validator::make($request->all(), [
+			'email' => 'required|email|exists:users,email',
+			'password' => 'required|confirmed',
+			'token' => 'required'
+		]);
+
+		//check if payload is valid before moving on
+		if ($validator->fails()) {
+			return back()->withErrors(['email' => __("Please verify the information")]);
+		}
+
+		$password = $request->password;
+		// Validate the token
+		$tokenData = DB::table('password_resets')
+			->where('email', $request->email)
+			->where('token', $request->token)
+			->first();
+		// Redirect the user back to the password reset request form if the token is invalid
+		if (!$tokenData) return view('auth.passwords.email');
+
+		$user = User::whereEmail($tokenData->email)->first();
+		// Redirect the user back if the email is invalid
+		if (!$user) return back()->withErrors(['email' => __("Email not found")]);
+
+		//Hash and update the new password
+		$user->password = Hash::make($password);
+		$user->update(); //or $user->save();
+
+		//logout the user immediately
+		Auth::logout();
+
+		//Delete the token
+		DB::table('password_resets')->where('email', $user->email)->delete();
+
+		session()->flash("success", __("Your password has been changed successfully."));
+		return redirect()->route('login');
 	}
 
 	// Signed URL test

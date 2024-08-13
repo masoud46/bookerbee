@@ -147,7 +147,7 @@
 					</button>
 					<a role="button" href="{{ route('password.request') }}" class="btn btn-outline-secondary me-3 mb-1">
 						<i class="fas fa-shield-halved fa-fw"></i>
-						{{ __('Reset Password') }}
+						{{ __('Change password') }}
 					</a>
 				</div>
 				<div id="profile-not-saved-message" class="col-12 {{ session()->has('error') ? '' : 'invisible' }}">

@@ -7,9 +7,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientNoteController;
-use App\Http\Controllers\SendEmailController;
 use App\Http\Controllers\SettingsController;
-use App\Http\Controllers\TestController;
 use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +50,9 @@ Route::prefix(LaravelLocalization::setLocale())->middleware(['localeCookieRedire
 
 		Route::get('/event/export/{id}', [EventController::class, 'export'])->name('event.export');
 		Route::get('/account/email/{token}', [UserController::class, 'updateEmail'])->name('account.email.update');
+
+		Route::post('/password/reset-request', [UserController::class, 'resetPasswordRequest'])->name('password.reset.request');
+		Route::post('/password/update', [UserController::class, 'resetPassword'])->name('password.save');
 
 		Auth::routes([
 			'register' => false,
