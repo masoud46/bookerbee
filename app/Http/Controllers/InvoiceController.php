@@ -876,7 +876,7 @@ class InvoiceController extends Controller {
 				$invoice->total = 0;
 			}
 
-			$invoice->name = hide_info($invoice->name, 3);
+//			$invoice->name = hide_info($invoice->name, 3);
 			$invoice->patient = hide_info($invoice->patient, 4);
 			$invoice->date = Carbon::parse($invoice->created_at)
 				->timezone(Auth::user()->timezone)
