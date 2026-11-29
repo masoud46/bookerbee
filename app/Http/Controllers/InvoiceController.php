@@ -852,7 +852,22 @@ class InvoiceController extends Controller {
 			"invoices.serial",
 			"invoices.active",
 			"invoices.name",
+			"patients.category AS patient_category",
+			"patients.code AS patient_code",
+			"patients.firstname AS patient_firstname",
+			"patients.lastname AS patient_lastname",
+			"patients.email AS patient_email",
+			"patients.phone_number AS patient_phone_number",
+			"patients.address_line1 AS patient_address_line1",
+			"patients.address_line2 AS patient_address_line2",
+			"patients.address_line3 AS patient_address_line3",
+			"patients.address_code AS patient_address_code",
+			"patients.address_city AS patient_address_city",
+			"patients.address_country_id AS patient_address_country_id",
+			"patient_address_country.name AS patient_address_country",
+			"patient_phone_country.prefix AS patient_phone_prefix",
 			DB::raw('CONCAT(patients.code, " - ", patients.lastname, ", ", patients.firstname) AS patient'),
+			DB::raw('CONCAT(" ", patients.code) AS patient_test'),
 			DB::raw('SUM(sessions.amount) AS total'),
 		])
 			->where("invoices.user_id", "=", Auth::user()->id)
@@ -861,8 +876,31 @@ class InvoiceController extends Controller {
 			// We use left join in case that there has been an interruption
 			// between storing the invoice and storing it's sessions,
 			// which the result is an invoice with no sessions.
+			->join("countries AS patient_address_country", "patient_address_country.id", "=", "patients.address_country_id")
+			->leftJoin("countries AS patient_phone_country", "patient_phone_country.id", "=", "patients.phone_country_id")
+			->leftJoin("countries AS invoice_location_country", "invoice_location_country.id", "=", "invoices.location_country_id")
 			->leftJoin("sessions", "sessions.invoice_id", "=", "invoices.id")
-			->groupBy("created_at", "serial", "active", "name", "patient")
+			->groupBy(
+				"created_at",
+				"serial",
+				"active",
+				"name",
+				"patient",
+				"patient_category",
+				"patient_code",
+				"patient_firstname",
+				"patient_lastname",
+				"patient_email",
+				"patient_phone_number",
+				"patient_address_line1",
+				"patient_address_line2",
+				"patient_address_line3",
+				"patient_address_code",
+				"patient_address_city",
+				"patient_address_country_id",
+				"patient_address_country",
+				"patient_phone_prefix",
+			)
 			->get();
 
 		$currency_params = app('DEFAULT_CURRENCY_PARAMS');
@@ -876,7 +914,7 @@ class InvoiceController extends Controller {
 				$invoice->total = 0;
 			}
 
-			$invoice->name = hide_info($invoice->name, 3);
+			$invoice->name = hide_info($invoice->name, 4);
 			$invoice->patient = hide_info($invoice->patient, 4);
 			$invoice->date = Carbon::parse($invoice->created_at)
 				->timezone(Auth::user()->timezone)

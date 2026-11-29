@@ -9,6 +9,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
+use Maatwebsite\Excel\Concerns\WithColumnWidths;
 
 use Maatwebsite\Excel\Concerns\FromView;
 use Maatwebsite\Excel\Concerns\WithEvents;
@@ -19,6 +20,7 @@ class InvoiceExportView implements
 	WithTitle,
 	WithColumnFormatting,
 	WithStyles,
+	WithColumnWidths,
 	// WithEvents,
 	FromView {
 
@@ -52,7 +54,20 @@ class InvoiceExportView implements
 
 	public function columnFormats(): array {
 		return [
-			'E' => NumberFormat::FORMAT_CURRENCY_EUR,
+			'E' => NumberFormat::FORMAT_TEXT,
+			'G' => NumberFormat::FORMAT_CURRENCY_EUR,
+		];
+	}
+
+	public function columnWidths(): array {
+		return [
+			'A' => 9,
+			'B' => 12,
+			'C' => 35,
+			'D' => 50,
+			'E' => 18,
+			'F' => 30,
+			'G' => 12,
 		];
 	}
 
